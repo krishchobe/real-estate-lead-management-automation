@@ -14,6 +14,8 @@ This project aims to build an intelligent lead management system that automates 
 
 The long-term vision is to evolve this into an advanced AI-driven system capable of managing the complete real estate lead lifecycle with minimal manual intervention.
 
+![Version 1](https://github.com/krishchobe/real-estate-lead-management-automation/blob/3caf975cd930879c499877d1403d2675614e91c9/screenshots/Version-1/02-workflow-Working.png)
+
 ## ⚙️ Version 1 – Core Automation System
 
 The first version focuses on building a functional, automated lead management workflow.
