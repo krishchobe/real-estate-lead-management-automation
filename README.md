@@ -1,58 +1,92 @@
-# Real Estate Lead Management Automation
+# 🏡 AI-Powered Real Estate Lead Management System
 
-An AI-powered real estate lead management workflow built using **n8n**, **Google Gemini**, **Google Sheets**, **Gmail**, and **Slack**.
+An intelligent, AI-powered Real Estate Lead Management System designed to automate the complete lead lifecycle — from enquiry capture and AI-driven qualification to personalised engagement, intelligent follow-ups, lead prioritisation, and sales workflow automation.
 
-## Overview
+Built with **n8n, Google Gemini, LLMs, RAG architecture, and intelligent business process automation.**
 
-This project automates the process of handling incoming real estate enquiries. It captures customer information, uses AI to analyse and classify leads, updates lead records, and notifies the relevant people through automated communication channels.
+---
 
-The goal is to reduce manual lead management, improve response efficiency, and help real estate teams prioritise potential customers.
+## 🌟 Project Overview
 
-## Key Features
+Managing real estate enquiries manually can be time-consuming, inefficient, and difficult to scale.
 
-- Automated capture of new real estate enquiries.
-- AI-powered lead classification using Google Gemini.
-- Lead categorisation into High-Value, Medium-Value, Low-Value, and Cold Leads.
-- Automated customer email responses.
-- Internal email notifications for the property team.
-- Slack notifications for new enquiries.
-- Google Sheets integration for lead tracking and updates.
-- Lead ID generation and duplicate-processing prevention.
+This project aims to build an intelligent lead management system that automates enquiry processing, analyses customer intent, categorises potential leads, and streamlines communication between customers and real estate teams.
 
-## Technologies Used
+The long-term vision is to evolve this into an advanced AI-driven system capable of managing the complete real estate lead lifecycle with minimal manual intervention.
 
-- n8n – Workflow automation
-- Google Gemini – AI-powered lead analysis and classification
-- Google Sheets – Lead data storage and management
-- Gmail – Automated email communication
-- Slack – Internal team notifications
+## ⚙️ Version 1 – Core Automation System
 
-## Workflow Overview
+The first version focuses on building a functional, automated lead management workflow.
 
-1. A customer submits a real estate enquiry through a form.
-2. The workflow captures the submitted information.
-3. Google Gemini analyses the enquiry and classifies the lead.
-4. The workflow processes the classification and generates relevant responses.
-5. Customer and internal email notifications are triggered.
-6. Slack receives a notification about the new enquiry.
-7. Google Sheets is updated with lead information and processing status.
+### ✨ Key Features
 
-## Repository Structure
+- 📩 **Automated Enquiry Capture** – Captures incoming real estate enquiries.
+- 🧠 **AI-Powered Lead Classification** – Uses Google Gemini to analyse and categorise enquiries.
+- 🎯 **Lead Prioritisation** – Classifies leads into High-Value, Medium-Value, Low-Value, and Cold Leads.
+- ✉️ **Automated Customer Emails** – Generates personalised responses to customer enquiries.
+- 📧 **Internal Email Notifications** – Sends structured lead alerts to the property team.
+- 💬 **Slack Integration** – Notifies the team about new enquiries.
+- 📊 **Google Sheets Integration** – Stores and updates lead information.
+- 🔐 **Duplicate Processing Prevention** – Uses Lead IDs and processing status to prevent repeated handling.
 
-- `workflow-v1.json` – Exported n8n workflow.
-- `screenshots/` – Workflow and execution screenshots.
-- `README.md` – Project documentation.
+## 🛠️ Technologies Used
 
-## Demo
+| Technology | Purpose |
+|---|---|
+| n8n | Workflow automation |
+| Google Gemini | AI-powered lead analysis |
+| Google Sheets | Lead data management |
+| Gmail | Automated email communication |
+| Slack | Internal notifications |
 
-Demo video and screenshots will be added soon.
+## 🔄 Workflow Overview
 
-## Project Status
+1. 📝 Customer submits a real estate enquiry.
+2. ⚡ n8n captures the submitted information.
+3. 🧠 Google Gemini analyses customer requirements and intent.
+4. 🎯 The lead is assigned a classification.
+5. ✉️ Personalised customer and internal emails are generated.
+6. 💬 The team receives a Slack notification.
+7. 📊 Google Sheets is updated with lead details, classification and processing status.
 
-**Version 1 – Completed**
+## 🚀 Future Development – Version 2
 
-Further improvements and advanced automation features may be introduced in future versions.
+The next phase aims to evolve the workflow into a more advanced AI-powered lead management platform.
 
-## Author
+Planned capabilities include:
 
-Developed as a practical AI automation project to explore workflow automation, AI-powered lead management, and business process optimisation.
+- 🤖 **Multi-Agent AI Architecture** – Dedicated AI agents for lead qualification, customer support, follow-ups and task execution.
+- 📚 **RAG-Based Knowledge System** – Context-aware responses using property listings, business information and internal knowledge bases.
+- 🧠 **Advanced Lead Intelligence** – More sophisticated lead scoring, intent detection and prioritisation.
+- 📱 **WhatsApp Integration** – Automated customer communication through WhatsApp.
+- 🔁 **Intelligent Follow-Up Automation** – Context-aware follow-ups and lead nurturing.
+- 🏘️ **Property Recommendation Engine** – Matching customer requirements with relevant property listings.
+- 📈 **Analytics and Reporting** – Lead conversion insights, performance tracking and reporting.
+- 🔗 **CRM and External Integrations** – Integration with additional business tools and platforms.
+
+*These are planned enhancements and are not part of the current Version 1 implementation.*
+
+## 📂 Repository Structure
+
+```text
+real-estate-lead-management-automation/
+│
+├── workflow-v1.json
+├── screenshots/
+├── README.md
+└── demo-video-link.txt
+```
+
+## 🎥 Demo
+
+Screenshots and a workflow demonstration video will be added here.
+
+## 📌 Project Status
+
+**Version 1 – Core Automation System Completed**
+
+Version 2 – Advanced AI Capabilities (Planned)
+
+## 👨‍💻 Author
+
+Developed as a practical AI automation project exploring intelligent workflow design, LLM integration, and real-world business process automation.
