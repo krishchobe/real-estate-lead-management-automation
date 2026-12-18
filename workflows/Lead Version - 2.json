@@ -1,0 +1,1330 @@
+{
+  "name": "Version-2",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. CAPTURE\nNew Google Form row -> skip if already processed -> create Lead ID.",
+        "height": 300,
+        "width": 660,
+        "color": 5
+      },
+      "id": "cf596cde-ae15-4aa6-b1a0-d6434b0ca3d7",
+      "name": "Note: ## 1. CAPTURE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1136,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "id": "1bc60966-41a8-4a51-851a-468518b50abb",
+      "name": "New Lead (Sheets Trigger)",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1072,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8d0e802a-0fb8-4146-a086-23147a25d24f",
+              "leftValue": "={{ $json.Processed }}",
+              "rightValue": "Yes",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c61861e4-cc36-4e94-8022-96923951dee8",
+      "name": "Not Processed Yet?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -848,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const out = [];\n\nfor (const item of $input.all()) {\n  const r = item.json;\n\n  // Normalize column names for reliable matching\n  const normalize = key => String(key).toLowerCase().replace(/[^a-z0-9]/g, '');\n  const isFilled = v => v !== undefined && v !== null && String(v).trim() !== '';\n\n  const getValue = (...aliases) => {\n    const keys = Object.keys(r);\n\n    // 1) exact match (ignoring case, spaces, symbols)\n    for (const alias of aliases) {\n      const target = normalize(alias);\n      const match = keys.find(key => normalize(key) === target && isFilled(r[key]));\n      if (match) return r[match];\n    }\n\n    // 2) fallback: column name contains the keyword\n    for (const alias of aliases) {\n      const target = normalize(alias);\n      const match = keys.find(key => normalize(key).includes(target) && isFilled(r[key]));\n      if (match) return r[match];\n    }\n\n    return '';\n  };\n\n  const rowNumber = r.row_number ?? r.rowNumber ?? '';\n\n  // Timestamp from the Google Form: used to find this exact row when updating the sheet\n  const timestamp = getValue('Timestamp');\n\n  const name = getValue('Name', 'Full Name', 'Customer Name');\n  const email = getValue('Email', 'Email Address');\n  const phone = getValue('Phone', 'Phone Number', 'Contact Number');\n\n  const propertyType = getValue('Property Type', 'Property Interested In');\n  const budget = getValue('Budget', 'Budget Range', 'Price Range');\n  const location = getValue('Location', 'Preferred Location', 'Preferred Area', 'City');\n\n  const requirements = getValue('Requirements', 'Additional Requirements', 'Message', 'Description');\n  const timeline = getValue('Timeline', 'Purchase Timeline', 'Buying Timeline');\n\n  // Stable ID (same lead always gets the same ID, even if the workflow re-runs)\n  const existingLeadId = getValue('Lead ID');\n  const tsDigits = String(timestamp).replace(/[^0-9]/g, '');\n  const emailKey = String(email).trim().toLowerCase().replace(/[^a-z0-9]/g, '');\n\n  const leadId = existingLeadId ||\n    (tsDigits ? `LEAD-${tsDigits}` :\n     rowNumber !== '' ? `LEAD-${String(rowNumber).padStart(5, '0')}` :\n     `LEAD-${emailKey}`);\n\n  out.push({\n    json: { leadId, rowNumber, timestamp, name, email, phone, propertyType, budget, location, requirements, timeline }\n  });\n}\n\nreturn out;"
+      },
+      "id": "0cf83f5d-5c83-4291-af38-9529833e7bd3",
+      "name": "Generate Lead ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -624,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. AI SCORING (0-100)\nGemini scores 5 factors, writes reasoning + a personalised welcome email. Code node sets category & follow-up date.",
+        "height": 460,
+        "width": 492,
+        "color": 6
+      },
+      "id": "a988c817-5f38-46d8-ae3b-67191a86af4e",
+      "name": "Note: ## 2. AI SCORING (0-100)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a real-estate lead qualification expert. Score this lead from 0 to 100 using this rubric:\n- Budget clarity & realism: 0-25\n- Purchase timeline urgency: 0-25\n- Requirement specificity: 0-20\n- Contact completeness: 0-15\n- Buying intent in message: 0-15\n\nLead:\nName: {{ $json.name }}\nEmail: {{ $json.email }}\nPhone: {{ $json.phone }}\nProperty type: {{ $json.propertyType }}\nBudget: {{ $json.budget }}\nLocation: {{ $json.location }}\nTimeline: {{ $json.timeline }}\nRequirements: {{ $json.requirements }}\n\nReturn ONLY valid JSON, no markdown, in this exact shape:\n{\"score\": <0-100 integer>, \"reasoning\": \"<2 short sentences>\", \"followUpDays\": <1-7 integer: days until first follow-up>, \"customerEmail\": \"<short friendly HTML email body addressed to the lead, mentioning their property interest, no signature>\"}"
+      },
+      "id": "ce2bfcd3-4eed-486a-aac1-5455e974b4a0",
+      "name": "AI Lead Scoring",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -400,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "5c228f6d-713c-4770-9818-fae54752b031",
+      "name": "Gemini Model (Scoring)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        112
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "nbCvv6KNLZ2Pfzv8",
+          "name": "Google Gemini(PaLM) Api account 16"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Generate Lead ID').first().json;\nlet raw = ($input.first().json.text || '').replace(/```json|```/g,'').trim();\nlet ai;\ntry { ai = JSON.parse(raw); }\ncatch (e) { ai = { score: 30, reasoning: 'AI output could not be parsed - manual review needed.', followUpDays: 3,\n  customerEmail: '<p>Hi ' + lead.name + ',</p><p>Thank you for your property enquiry. Our team will contact you shortly.</p>' }; }\nconst score = Math.max(0, Math.min(100, Number(ai.score) || 0));\nconst category = score >= 75 ? 'High-Value' : score >= 50 ? 'Medium-Value' : score >= 25 ? 'Low-Value' : 'Cold';\nconst days = Math.max(1, Math.min(7, Number(ai.followUpDays) || 3));\nconst followUpDate = new Date(Date.now() + days * 86400000).toISOString().slice(0,10);\nreturn [{ json: { ...lead, score, category, reasoning: ai.reasoning || '', customerEmail: ai.customerEmail || '', followUpDate } }];"
+      },
+      "id": "060fad2b-12cc-47a3-822b-d660dbea507a",
+      "name": "Parse Score & Category",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. AUTO-ASSIGN\nReads the Sales_Reps tab and picks the best rep: specialization +3, location +3, lower workload +up to 2. Full reps are skipped.",
+        "height": 300,
+        "width": 568,
+        "color": 3
+      },
+      "id": "f4828544-173f-40bb-9a46-9f4f01a3c143",
+      "name": "Note: ## 3. AUTO-ASSIGN",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        64,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        }
+      },
+      "id": "cc5c970a-ab41-48b6-b4b1-67e02402dec0",
+      "name": "Get Sales Reps",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        160,
+        -64
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $('Parse Score & Category').first().json;\nconst lc = s => String(s || '').toLowerCase();\nconst reps = $input.all().map(i => i.json).filter(r => r['Rep Name'] && lc(r['Active']) !== 'no');\nlet best = null, bestScore = -1e9;\nfor (const r of reps) {\n  const load = Number(r['Active Leads']) || 0, max = Number(r['Max Leads']) || 20;\n  if (load >= max) continue;\n  let s = 0;\n  if (lead.propertyType && lc(r['Specialization']).includes(lc(lead.propertyType))) s += 3;\n  if (lead.location && lc(r['Locations']).includes(lc(lead.location))) s += 3;\n  s += (1 - load / max) * 2;\n  if (s > bestScore) { best = r; bestScore = s; }\n}\nreturn [{ json: { ...lead,\n  assignedRep: best ? best['Rep Name'] : 'Unassigned',\n  repEmail: best ? best['Email'] : '',\n  repSlackId: best ? (best['Slack User ID'] || '') : '',\n  repActiveLeads: best ? (Number(best['Active Leads']) || 0) : 0 } }];"
+      },
+      "id": "ed9d800d-b2c2-43d0-9e0e-96b2f6ccf7d8",
+      "name": "Assign Rep",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. HUMAN APPROVAL\nOnly High-Value leads need the owner's OK (Gmail 'Send and Wait'). Others go straight through. Rejected leads are put On Hold.",
+        "height": 460,
+        "width": 760,
+        "color": 2
+      },
+      "id": "e075ddf5-d5a7-4704-91b2-e831883cf195",
+      "name": "Note: ## 4. HUMAN APPROVAL",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        656,
+        -208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "03e9437c-f3b3-49c0-a384-dca8be3e685a",
+              "leftValue": "={{ $('Assign Rep').first().json.category }}",
+              "rightValue": "High-Value",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "98b18bf6-e1b6-4346-9135-3a09cfeb37e9",
+      "name": "Needs Approval? (High-Value)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        496,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "owner@example.com",
+        "subject": "=Approval needed: Approve {{ $json.category }} llead wit score of {{ $json.score }}",
+        "message": "=NEW HIGH-VALUE LEAD\nName: {{ $('Assign Rep').first().json.name }}\nBudget: {{ $('Assign Rep').first().json.budget }} | Location: {{ $('Assign Rep').first().json.location }}\nScore: {{ $('Assign Rep').first().json.score }}/100\nReason: {{ $('Assign Rep').first().json.reasoning }}\nProposed rep: {{ $('Assign Rep').first().json.assignedRep }}\n\nApprove to send the welcome email and notify the sales team.",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ae393791-0f7e-4951-88c0-9b7d1b471773",
+      "name": "Approve High-Value Lead",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        800,
+        -80
+      ],
+      "webhookId": "9e135582-3a6d-4497-9591-e27387dbb078"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "897c5793-368f-4dc5-9164-1d3d7eaebfc0",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fc9d4eb5-1446-4e30-9ec9-baa5a845af3c",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        }
+      },
+      "id": "9d490f07-724f-4a1e-b6bb-683259e10344",
+      "name": "Mark On Hold (Rejected)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1056,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. ACTIONS + HISTORY\nEmail customer -> Slack the rep -> update lead row -> log interaction -> update rep workload -> copy High-Value to Priority_Leads.",
+        "height": 316,
+        "width": 1436,
+        "color": 4
+      },
+      "id": "27b7893a-e415-4485-8e08-f3a613872b92",
+      "name": "Note: ## 5. ACTIONS + HISTORY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Assign Rep').first().json.email }}",
+        "subject": "=Thanks for your enquiry, {{ $('Assign Rep').first().json.name }}!",
+        "message": "=\n<div style=\"font-family: Arial, Helvetica, sans-serif; background-color: #f3f5f7; padding: 35px 15px; color: #333333;\">\n\n  <div style=\"max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 10px; overflow: hidden;\">\n\n    <!-- Header -->\n    <div style=\"background-color: #172b3a; padding: 30px 25px; text-align: center;\">\n      <h1 style=\"color: #ffffff; margin: 0; font-size: 25px; letter-spacing: 2px;\">\n        ABC REALTY\n      </h1>\n      <p style=\"color: #d6e0e7; margin: 8px 0 0; font-size: 13px;\">\n        Your Property Journey Starts Here\n      </p>\n    </div>\n\n    <!-- Main Content -->\n    <div style=\"padding: 35px 30px;\">\n\n      <h2 style=\"color: #172b3a; font-size: 23px; margin: 0 0 22px;\">\n        Thank You for Your Enquiry!\n      </h2>\n\n      <p style=\"font-size: 15px; line-height: 1.8;\">\n        Dear Customer,\n      </p>\n\n      <p style=\"font-size: 15px; line-height: 1.8;\">\n        Thank you for reaching out to <strong>ABC Realty</strong> and expressing interest in our properties. We are delighted to be a part of your property search.\n      </p>\n\n      <p style=\"font-size: 15px; line-height: 1.8;\">\n        Your enquiry has been successfully received, and our team is ready to help you explore options that match your preferences and requirements.\n      </p>\n\n      <!-- Advisor Card -->\n      <div style=\"background-color: #f5f7f9; border-left: 4px solid #b18b55; padding: 20px; margin: 28px 0; border-radius: 4px;\">\n\n        <p style=\"color: #172b3a; font-size: 16px; font-weight: bold; margin: 0 0 12px;\">\n          Your Dedicated Property Advisor\n        </p>\n\n        <p style=\"font-size: 16px; color: #333333; margin: 0;\">\n          {{ $('Assign Rep').first().json.assignedRep }}\n        </p>\n\n        <p style=\"font-size: 13px; color: #666666; line-height: 1.7; margin: 10px 0 0;\">\n          Your assigned advisor will guide you through your enquiry, understand your needs and assist you with suitable property options.\n        </p>\n\n      </div>\n\n      <h3 style=\"color: #172b3a; font-size: 17px;\">\n        What Happens Next?\n      </h3>\n\n      <p style=\"font-size: 15px; line-height: 1.8;\">\n        Our property advisor will review your enquiry and get in touch with you to discuss your requirements, answer your questions and help you take the next step with confidence.\n      </p>\n\n      <p style=\"font-size: 15px; line-height: 1.8;\">\n        We appreciate your trust in ABC Realty and look forward to assisting you.\n      </p>\n\n      <p style=\"font-size: 15px; line-height: 1.8; margin-top: 28px;\">\n        Warm regards,<br>\n        <strong>Customer Relations Team</strong><br>\n        ABC Realty\n      </p>\n\n    </div>\n\n    <!-- Footer -->\n    <div style=\"background-color: #172b3a; padding: 20px; text-align: center;\">\n      <p style=\"color: #ffffff; font-size: 13px; margin: 0;\">\n        ABC REALTY\n      </p>\n      <p style=\"color: #c5d0d8; font-size: 11px; margin: 8px 0 0;\">\n        Helping You Find a Place to Call Home.\n      </p>\n    </div>\n\n  </div>\n</div>\n",
+        "options": {}
+      },
+      "id": "96393fc6-14ae-483f-9b03-821c6aee72ca",
+      "name": "Send Customer Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1248,
+        -64
+      ],
+      "webhookId": "1344c373-3920-4379-a56e-aa6f5e634f86"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "=\n🏡 NEW {{ $('Assign Rep').first().json.category }} LEAD\n\n{{ $('Assign Rep').first().json.repSlackId ? '<@' + $('Assign Rep').first().json.repSlackId + '> ' : '' }}👤 Assigned Representative: {{ $('Assign Rep').first().json.assignedRep }}\n\n\n\n👥 CUSTOMER DETAILS\n• Name: {{ $('Assign Rep').first().json.name }}\n• Phone: {{ $('Assign Rep').first().json.phone }}\n\n🏠 PROPERTY REQUIREMENTS\n• Budget: {{ $('Assign Rep').first().json.budget }}\n• Preferred Location: {{ $('Assign Rep').first().json.location }}\n\n🧠 AI LEAD ANALYSIS\n{{ $('Assign Rep').first().json.reasoning }}\n\n📅 FOLLOW-UP DEADLINE\n{{ $('Assign Rep').first().json.followUpDate }}\n\n\n🚀 Please review this lead and ensure timely follow-up!\n",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "f755a026-722e-4c4d-ad23-4d3ad9a07d07",
+      "name": "Notify Sales Rep (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        48,
+        848
+      ],
+      "webhookId": "e8b8b21e-3fd8-4975-95f7-43d58b6d9f0e",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "O0KK2UGWMVakP8Yp",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        }
+      },
+      "id": "e275db88-9ad1-4f89-aab7-3aa4e6605f4e",
+      "name": "Update Lead Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        256,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        }
+      },
+      "id": "738f1318-4df0-447c-a1ac-f75c8b3ae0e9",
+      "name": "Log Interaction",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        }
+      },
+      "id": "41d104c7-df54-4829-b8d2-47afc85cdcd0",
+      "name": "Update Rep Workload",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        656,
+        848
+      ],
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d59bcbb4-bf38-4f16-9452-2f2857f41417",
+              "leftValue": "={{ $('Assign Rep').first().json.category }}",
+              "rightValue": "High-Value",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "68c29b68-0f8d-4ed6-acdf-b0711dd0758b",
+      "name": "High-Value? (Priority Sheet)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        864,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        }
+      },
+      "id": "4c84b8c1-c141-40e8-ab6b-6f4e29bfd3cc",
+      "name": "Add to Priority_Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        832
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 6. FOLLOW-UP ENGINE (daily 9 AM)\nFinds leads whose Follow-Up Date is due (max 3 follow-ups) -> AI writes message -> High-Value needs approval -> send -> log -> reschedule.",
+        "height": 368,
+        "width": 2668,
+        "color": 5
+      },
+      "id": "42d37c35-3021-46bb-b103-171de63d63aa",
+      "name": "Note: ## 6. FOLLOW-UP ENGINE (daily ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1184,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "e50d1e7e-492b-4b4c-8c2d-671202b470f5",
+      "name": "Daily 9 AM Follow-Up Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1120,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        }
+      },
+      "id": "a4f84f74-b145-477e-9dec-632d13d4ca40",
+      "name": "Get All Leads (Follow-ups)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -896,
+        432
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const end = new Date(); end.setHours(23,59,59,999);\nconst stop = ['closed','won','lost','on hold'];\nreturn $input.all().filter(i => {\n  const r = i.json;\n  const d = new Date(r['Follow-Up Date']);\n  return String(r['Processed']).toLowerCase() === 'yes' && r['Follow-Up Date'] && !isNaN(d) && d <= end\n    && (Number(r['Follow-Up Count']) || 0) < 3\n    && !stop.some(s => String(r['Status'] || '').toLowerCase().includes(s));\n});"
+      },
+      "id": "13f55124-7c7b-4e0a-b64e-a9daab0730f4",
+      "name": "Filter Due Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -672,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a short, warm, personalised follow-up email for a real-estate lead.\nName: {{ $json['Name'] }}\nProperty type: {{ $json['Property Type'] }}\nLocation: {{ $json['Location'] || $json['Preferred Location'] }}\nBudget: {{ $json['Budget'] }}\nLead category: {{ $json['Category'] }}\nThis is follow-up number {{ (Number($json['Follow-Up Count']) || 0) + 1 }} of 3 (make later ones gentler and offer a viewing or a call).\nAgent name: {{ $json['Assigned Rep'] }}\n\nReturn ONLY valid JSON: {\"subject\": \"<subject line>\", \"body\": \"<HTML email body, under 90 words, signed by the agent>\"}"
+      },
+      "id": "0f8b0c34-b2a7-4f9b-aebe-25bf6efee7da",
+      "name": "AI Follow-Up Message",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.5,
+      "position": [
+        -448,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "b70669b7-9719-4e45-8488-26bd382d888a",
+      "name": "Gemini Model (Follow-up)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        544
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "nbCvv6KNLZ2Pfzv8",
+          "name": "Google Gemini(PaLM) Api account 16"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const lead = $('Filter Due Leads').item.json;\nconst raw = ($json.text || '').replace(/```json|```/g,'').trim();\nlet m;\ntry { m = JSON.parse(raw); }\ncatch (e) { m = { subject: 'Following up on your property enquiry', body: '<p>Hi ' + (lead['Name'] || '') + ',</p><p>Just checking in on your property search. Happy to answer questions or arrange a viewing.</p>' }; }\nconst count = (Number(lead['Follow-Up Count']) || 0) + 1;\nconst next = new Date(Date.now() + (count * 2 + 1) * 86400000).toISOString().slice(0,10);\nreturn { json: { leadId: lead['Lead ID'], rowNumber: lead.row_number, name: lead['Name'], email: lead['Email'],\n  category: lead['Category'], rep: lead['Assigned Rep'], subject: m.subject, body: m.body, count, nextFollowUp: next } };"
+      },
+      "id": "c766b23c-0dea-423a-986b-d1769ff1228c",
+      "name": "Parse Follow-Up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "96d301ab-3b44-4590-a8b0-fa3cb17079cf",
+              "leftValue": "={{ $json.category }}",
+              "rightValue": "High-Value",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "01bfb23c-994a-4ae3-80dd-e810bb645141",
+      "name": "High-Value? (Follow-up)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        144,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "owner@example.com",
+        "subject": "=Approval needed: Approve Follow-Up Message",
+        "message": "=\n📩 FOLLOW-UP APPROVAL REQUEST\n\n🔔 Follow-up #{{ $json.count }}\n\n👤 CUSTOMER DETAILS\nName: {{ $json.name }}\nLead ID: {{ $json.leadId }}\nLead Category: {{ $json.category }}\n\n🤝 ASSIGNED REPRESENTATIVE\n{{ $json.rep }}\n\n✉️ EMAIL DETAILS\nSubject: {{ $json.subject }}\n\n\n\n📝 MESSAGE PREVIEW\n\n{{ $json.body.replace(/<[^>]*>/g,' ') }}\n\n\n\n⚡ ACTION REQUIRED\n\nPlease review the follow-up email and approve it before sending.\n\n✅ Approve to Send | ❌ Reject if Changes Are Needed\n",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2dcb226c-bd4c-484f-9c7e-8fa52a9501c1",
+      "name": "Approve Follow-Up Message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        368,
+        336
+      ],
+      "webhookId": "5f803b3b-fca5-43a7-a0f8-e8f87a8052de"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2a72deb9-627e-4246-95b5-d93eb09297b1",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4fd4f090-af06-4453-af02-b27a2596eb26",
+      "name": "Follow-Up Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        592,
+        336
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse Follow-Up').item.json.email }}",
+        "subject": "={{ $('Parse Follow-Up').item.json.subject }}",
+        "message": "={{ $('Parse Follow-Up').item.json.body }}",
+        "options": {}
+      },
+      "id": "ed657dfb-f4ef-492e-bf1e-074c0f7d6b2d",
+      "name": "Send Follow-Up Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        832,
+        480
+      ],
+      "webhookId": "39584597-b3d7-4080-85c0-8e76f4765555"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        }
+      },
+      "id": "93e89591-5453-4e81-9afd-15854ef98ecd",
+      "name": "Log Follow-Up",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1024,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        }
+      },
+      "id": "d1f3e170-a2b8-42e1-9640-60c17f1dccae",
+      "name": "Reschedule Follow-Up",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1248,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 7. ANALYTICS (daily 6 PM)\nCounts leads by category, average score, follow-ups, wins, conversion rate and per-rep performance. Saves a row to the Analytics tab and posts to Slack.",
+        "height": 412,
+        "width": 1000,
+        "color": 6
+      },
+      "id": "bba7618c-acb1-4ea5-86be-ebae6b5e7b58",
+      "name": "Note: ## 7. ANALYTICS (daily 6 PM)",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1152,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 18
+            }
+          ]
+        }
+      },
+      "id": "0046a862-1ac6-4d8e-b35f-2c0c51745b3d",
+      "name": "Daily 6 PM Analytics",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1072,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        }
+      },
+      "id": "ea1e59d5-deb4-4183-b7a0-b31fa0b91982",
+      "name": "Get All Leads (Analytics)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -848,
+        848
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json).filter(r => r['Lead ID']);\nconst st = r => String(r['Status'] || '').toLowerCase();\nconst cat = c => rows.filter(r => r['Category'] === c).length;\nconst scores = rows.map(r => Number(r['Lead Score'])).filter(n => !isNaN(n));\nconst avg = scores.length ? Math.round(scores.reduce((a,b) => a + b, 0) / scores.length) : 0;\nconst won = rows.filter(r => st(r) === 'won').length;\nconst byRep = {};\nrows.forEach(r => { const k = r['Assigned Rep'] || 'Unassigned'; byRep[k] = byRep[k] || { leads: 0, won: 0 }; byRep[k].leads++; if (st(r) === 'won') byRep[k].won++; });\nreturn [{ json: {\n  'Date': new Date().toISOString().slice(0,10),\n  'Total Leads': rows.length,\n  'High-Value': cat('High-Value'), 'Medium-Value': cat('Medium-Value'), 'Low-Value': cat('Low-Value'), 'Cold': cat('Cold'),\n  'Average Score': avg,\n  'Follow-Ups Sent': rows.reduce((a, r) => a + (Number(r['Follow-Up Count']) || 0), 0),\n  'Won': won,\n  'Conversion Rate %': rows.length ? Math.round(won / rows.length * 100) : 0,\n  'Rep Performance': Object.entries(byRep).map(([k, v]) => k + ': ' + v.leads + ' leads / ' + v.won + ' won').join(' | ')\n} }];"
+      },
+      "id": "13d711c1-243f-4f8f-83ab-40ed03756375",
+      "name": "Build Analytics",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -624,
+        848
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        }
+      },
+      "id": "dc6dcd76-7fc0-497e-89c9-216cf250c2fe",
+      "name": "Save Analytics Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -400,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list"
+        },
+        "text": "=📊 DAILY LEAD MANAGEMENT REPORT\n📅 Date: {{ $('Build Analytics').first().json['Date'] }}\n\n🏡 LEAD OVERVIEW\nTotal Leads: {{ $('Build Analytics').first().json['Total Leads'] }}\nAverage Lead Score: {{ $('Build Analytics').first().json['Average Score'] }}\n\n📌 LEAD DISTRIBUTION\n🟢 High-Value: {{ $('Build Analytics').first().json['High-Value'] }}\n🟡 Medium-Value: {{ $('Build Analytics').first().json['Medium-Value'] }}\n🔵 Low-Value: {{ $('Build Analytics').first().json['Low-Value'] }}\n⚪ Cold: {{ $('Build Analytics').first().json['Cold'] }}\n\n📩 FOLLOW-UP & CONVERSION\nFollow-ups Sent: {{ $('Build Analytics').first().json['Follow-Ups Sent'] }}\n🏆 Won Leads: {{ $('Build Analytics').first().json['Won'] }}\n📈 Conversion Rate: {{ $('Build Analytics').first().json['Conversion Rate %'] }}%\n\n👥 SALES REPRESENTATIVE PERFORMANCE\n{{ $('Build Analytics').first().json['Rep Performance'] }}\n\n🚀 Keep following up and turning enquiries into successful deals!",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "dcfe4ba9-1dbf-4e70-92da-1fba8d895cc6",
+      "name": "Slack Daily Summary",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        -400,
+        944
+      ],
+      "webhookId": "ea0aa087-be42-4a82-8096-195446479148",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "O0KK2UGWMVakP8Yp",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## SETUP (read first)\n\n1. Add YOUR OWN credentials (nodes show a warning until you do): Google Sheets (trigger + 12 sheet nodes), Gmail (4 nodes), Slack (2 nodes), Google Gemini (2 model nodes).\n2. Create ONE Google Sheet with these tabs and header rows, then select it in every Google Sheets node (trigger + sheet nodes) and pick the matching tab:\n   - Leads: Timestamp, Name, Email, Phone, Property Type, Budget, Location, Requirements, Timeline, Lead ID, Lead Score, Category, Reasoning, Assigned Rep, Status, Processed, Follow-Up Date, Follow-Up Count, Last Contact\n   - Sales_Reps: Rep Name, Email, Slack User ID, Specialization, Locations, Active Leads, Max Leads, Active\n   - Interactions: Lead ID, Date, Type, Details, Rep\n   - Priority_Leads: Lead ID, Name, Email, Phone, Score, Assigned Rep, Reasoning\n   - Analytics: Date, Total Leads, High-Value, Medium-Value, Low-Value, Cold, Average Score, Follow-Ups Sent, Won, Conversion Rate %, Rep Performance\n3. Replace owner@example.com in 'Approve High-Value Lead' and 'Approve Follow-Up Message'.\n4. Pick your Slack channels in 'Notify Sales Rep (Slack)' and 'Slack Daily Summary'.\n5. Replace 'ABC REALTY' in the 'Send Customer Email' template with your company name.\n6. The 'Send and Wait' approval emails need a recent n8n version with the Gmail 'Send and Wait' operation.\n7. Test with your own email first. This template sends real emails.\n\nNever share exports that contain credentials or personal IDs.",
+        "height": 540,
+        "width": 700,
+        "color": 5
+      },
+      "id": "7437d612-5f1e-457c-aa33-ac16ab4e2e25",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1152,
+        -848
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "New Lead (Sheets Trigger)": {
+      "main": [
+        [
+          {
+            "node": "Not Processed Yet?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not Processed Yet?": {
+      "main": [
+        [
+          {
+            "node": "Generate Lead ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Lead ID": {
+      "main": [
+        [
+          {
+            "node": "AI Lead Scoring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Lead Scoring": {
+      "main": [
+        [
+          {
+            "node": "Parse Score & Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Score & Category": {
+      "main": [
+        [
+          {
+            "node": "Get Sales Reps",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Sales Reps": {
+      "main": [
+        [
+          {
+            "node": "Assign Rep",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assign Rep": {
+      "main": [
+        [
+          {
+            "node": "Needs Approval? (High-Value)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve High-Value Lead": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Customer Email": {
+      "main": [
+        [
+          {
+            "node": "Notify Sales Rep (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Sales Rep (Slack)": {
+      "main": [
+        [
+          {
+            "node": "Update Lead Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Lead Row": {
+      "main": [
+        [
+          {
+            "node": "Log Interaction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Interaction": {
+      "main": [
+        [
+          {
+            "node": "Update Rep Workload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Rep Workload": {
+      "main": [
+        [
+          {
+            "node": "High-Value? (Priority Sheet)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High-Value? (Priority Sheet)": {
+      "main": [
+        [
+          {
+            "node": "Add to Priority_Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 9 AM Follow-Up Check": {
+      "main": [
+        [
+          {
+            "node": "Get All Leads (Follow-ups)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Leads (Follow-ups)": {
+      "main": [
+        [
+          {
+            "node": "Filter Due Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Due Leads": {
+      "main": [
+        [
+          {
+            "node": "AI Follow-Up Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Follow-Up Message": {
+      "main": [
+        [
+          {
+            "node": "Parse Follow-Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Follow-Up": {
+      "main": [
+        [
+          {
+            "node": "High-Value? (Follow-up)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve Follow-Up Message": {
+      "main": [
+        [
+          {
+            "node": "Follow-Up Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-Up Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send Follow-Up Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Follow-Up Email": {
+      "main": [
+        [
+          {
+            "node": "Log Follow-Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Follow-Up": {
+      "main": [
+        [
+          {
+            "node": "Reschedule Follow-Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily 6 PM Analytics": {
+      "main": [
+        [
+          {
+            "node": "Get All Leads (Analytics)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get All Leads (Analytics)": {
+      "main": [
+        [
+          {
+            "node": "Build Analytics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Approval? (High-Value)": {
+      "main": [
+        [
+          {
+            "node": "Approve High-Value Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Customer Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send Customer Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark On Hold (Rejected)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High-Value? (Follow-up)": {
+      "main": [
+        [
+          {
+            "node": "Approve Follow-Up Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Follow-Up Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Analytics": {
+      "main": [
+        [
+          {
+            "node": "Save Analytics Row",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Slack Daily Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model (Scoring)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Lead Scoring",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model (Follow-up)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Follow-Up Message",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "cebd4d92-8bba-4d50-9350-0ba628413f45",
+  "meta": {
+    "instanceId": "5b78bfe29e3a3e77038f970ebfed7674d042593dc382b82d1e132d7fc1e3c26b"
+  },
+  "nodeGroups": [],
+  "id": "gm8p5Gwt2ui1IY5r",
+  "tags": []
+}
