@@ -397,7 +397,8 @@ The repository includes:
 - Complete n8n workflow exports for both versions.
 - Workflow screenshots showing the main automation stages.
 - Project documentation and implementation details.
-- A demonstration video (when added).
+- A demonstration video.
+- Complete Project Case study PRD - 
 
 For a deeper understanding of the project, explore the workflow files and screenshots in the repository.
 
