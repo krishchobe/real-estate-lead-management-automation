@@ -325,6 +325,8 @@ For V2, also verify that the correct representative receives the Slack notificat
 
 ![alt](https://github.com/krishchobe/real-estate-lead-management-automation/blob/2570aba8c323aee0f97f83b23e55d7dc68952744/screenshots/Version-2/v2-approval-email-automation.png)
 
+![alt](https://github.com/krishchobe/real-estate-lead-management-automation/blob/d734c253c2570f81f8c2ec8baed09c8617a332c8/screenshots/Version-2/v2-customer-enquiry-email.png)
+
 
 ---
 
