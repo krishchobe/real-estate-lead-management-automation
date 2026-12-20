@@ -1,4 +1,3 @@
-<img width="1707" height="647" alt="image" src="https://github.com/user-attachments/assets/7a302312-324a-4890-aded-6c91e65589c6" /> <div align="center">
 
 # 🏡 AI-Powered Real Estate Lead Management System
 
@@ -324,9 +323,7 @@ Use sample customer enquiries to validate the system before connecting real cust
 
 For V2, also verify that the correct representative receives the Slack notification and that the corresponding lead and workload records are updated.
 
-![alt](<img width="1707" height="647" alt="image" src="https://github.com/user-attachments/assets/f46a9de4-0a4a-4816-9e4c-020a1447a1c9" />
-)
-
+![alt](https://github.com/krishchobe/real-estate-lead-management-automation/blob/2570aba8c323aee0f97f83b23e55d7dc68952744/screenshots/Version-2/v2-approval-email-automation.png)
 
 
 ---
