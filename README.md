@@ -196,7 +196,7 @@ The system generates personalised customer emails, sends internal notifications 
 
 **Best for:** Real estate teams looking for a more advanced sales workflow with AI-based qualification, representative allocation, human approval, and automated lead nurturing.
 
-**File:** [`Version 2 Workflow`](workflows/workflow-v2.json)
+**File:** [`Version 2 Workflow`](https://github.com/krishchobe/real-estate-lead-management-automation/blob/ceedbebe565f910312c0df84d62de0ecc11f3acd/workflows/Lead-Version-2.json)
 
 **Important implementation note:** The analytics-building Code node is currently deactivated. The analytics workflow is included in the architecture, but complete analytics generation should be treated as pending activation and testing.
 
