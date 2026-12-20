@@ -1,4 +1,4 @@
- <div align="center">
+<img width="1707" height="647" alt="image" src="https://github.com/user-attachments/assets/7a302312-324a-4890-aded-6c91e65589c6" /> <div align="center">
 
 # 🏡 AI-Powered Real Estate Lead Management System
 
@@ -323,6 +323,9 @@ Use sample customer enquiries to validate the system before connecting real cust
 | Priority lead | Qualifying lead is added to the Priority Leads sheet |
 
 For V2, also verify that the correct representative receives the Slack notification and that the corresponding lead and workload records are updated.
+
+![alt](<img width="1707" height="647" alt="image" src="https://github.com/user-attachments/assets/f46a9de4-0a4a-4816-9e4c-020a1447a1c9" />
+)
 
 
 
