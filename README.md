@@ -243,6 +243,7 @@ The system generates personalised customer emails, sends internal notifications 
 - **Real Estate Startups:** Reduce manual administrative work through automated customer communication and lead tracking.
 - **Sales Operations:** Monitor representative workloads and organise high-value opportunities.
 
+![alt](https://github.com/krishchobe/real-estate-lead-management-automation/blob/e7887510dd6010770e0a82fed2aae497103233aa/screenshots/Version-2/v2-slack-notifications.png)
 ---
 
 ## 🚀 Getting Started
@@ -322,6 +323,8 @@ Use sample customer enquiries to validate the system before connecting real cust
 | Priority lead | Qualifying lead is added to the Priority Leads sheet |
 
 For V2, also verify that the correct representative receives the Slack notification and that the corresponding lead and workload records are updated.
+
+
 
 ---
 
