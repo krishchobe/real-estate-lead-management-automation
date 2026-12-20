@@ -398,7 +398,7 @@ The repository includes:
 - Workflow screenshots showing the main automation stages.
 - Project documentation and implementation details.
 - A demonstration video.
-- Complete Project Case study PRD - 
+- Complete Project Case study PRD - [Lead-Management-Case-Study-PRD](https://github.com/krishchobe/real-estate-lead-management-automation/blob/888657e882c9da33b60c520aacbcda747eb7db67/documents/Real-Estate-Lead-Management-Agent-CaseStudy-PRD.pdf)
 
 For a deeper understanding of the project, explore the workflow files and screenshots in the repository.
 
