@@ -90,6 +90,9 @@ The solution follows two development stages:
 
 ### Overall System Architecture
 
+![alt](https://github.com/krishchobe/real-estate-lead-management-automation/blob/4124f44061d11be54f35f2ec0032df4a0d1b871e/architecture-flow/Version-2-Architecture.png)
+
+
 ```mermaid
 flowchart TD
     A["Customer Enquiry"] --> B["Google Sheets"]
