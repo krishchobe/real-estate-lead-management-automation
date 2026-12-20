@@ -171,7 +171,7 @@ The system generates personalised customer emails, sends internal notifications 
 
 **Best for:** Real estate teams looking to automate enquiry processing, lead qualification, and basic customer communication.
 
-**File:** [`Version 1 Workflow`](workflows/workflows-Lead-Version-1.json)
+**File:** [`Version 1 Workflow`](https://github.com/krishchobe/real-estate-lead-management-automation/blob/d6f8455069dc37e952b9e334ec8ceb4e51e3ade9/workflows/Lead-version-1.json)
 
 ### 🟣 Version 2: Advanced AI-Powered Lead Management
 
