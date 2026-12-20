@@ -52,9 +52,8 @@ The project was developed in two iterations, with each version introducing addit
 | **V1 – Core Automation** | Automated enquiry capture, AI lead classification, customer emails, and team notifications |
 | **V2 – Advanced Lead Management** | 0–100 AI lead scoring, intelligent representative assignment, human approval, automated follow-ups, interaction tracking, and analytics workflow |
 
-> 📷 **V1 Demo:** See the [Version 1 workflow](screenshots/Version-1/02-workflow-Working.png).
-
-> 📷 **V2 Demo:** See the [Version 2 workflow](screenshots/Version-2/01-v2-workflow-overview.png).
+![alt](https://github.com/krishchobe/real-estate-lead-management-automation/blob/eaa542c4eea2143b4c0bae9f68fc2828a0605704/screenshots/Version-2/v2-complete-workflow.png)
+> 📷 ** Demo:** See the [Version 2 workflow](screenshots/Version-2/01-v2-workflow-overview.png).
 
 ---
 
