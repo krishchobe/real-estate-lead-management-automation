@@ -259,8 +259,8 @@ The system generates personalised customer emails, sends internal notifications 
 
 | Version | Workflow File |
 |---|---|
-| V1 | [`workflow-v1.json`](workflows/workflow-v1.json) |
-| V2 | [`workflow-v2.json`](workflows/workflow-v2.json) |
+| V1 | [`workflow-v1.json`]((https://github.com/krishchobe/real-estate-lead-management-automation/blob/d6f8455069dc37e952b9e334ec8ceb4e51e3ade9/workflows/Lead-version-1.json) |
+| V2 | [`workflow-v2.json`](https://github.com/krishchobe/real-estate-lead-management-automation/blob/ceedbebe565f910312c0df84d62de0ecc11f3acd/workflows/Lead-Version-2.json) |
 
 ### 2. Configure Google Gemini
 
