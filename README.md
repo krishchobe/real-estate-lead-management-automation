@@ -323,6 +323,8 @@ Use sample customer enquiries to validate the system before connecting real cust
 
 For V2, also verify that the correct representative receives the Slack notification and that the corresponding lead and workload records are updated.
 
+Access The Sample Test data to train and check your model : [Test-data-For-Real-Estate](https://github.com/krishchobe/real-estate-lead-management-automation/blob/89785d3c7ad57f9b92ee556ce4b575c996f7be36/sample-knowledge-files/Real%20Estate%20Sample%20Lead%20Records%20(Google%20Form%20Test%20Data).xlsx)
+
 ![alt](https://github.com/krishchobe/real-estate-lead-management-automation/blob/2570aba8c323aee0f97f83b23e55d7dc68952744/screenshots/Version-2/v2-approval-email-automation.png)
 
 ![alt](https://github.com/krishchobe/real-estate-lead-management-automation/blob/d734c253c2570f81f8c2ec8baed09c8617a332c8/screenshots/Version-2/v2-customer-enquiry-email.png)
