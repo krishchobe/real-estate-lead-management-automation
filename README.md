@@ -295,10 +295,10 @@ The assistant can update a lead's **Status**, **Category**, **Assigned Rep** or 
  
 ![Capacity and priority leads answer](https://github.com/krishchobe/real-estate-lead-management-automation/blob/47012e59a8b3329a72ce6b4e11f5e7ed29726a5a/screenshots/Version-3-RAG/v3-chat-rep-capacity-and-priority-leads.png.png)
  
-![Analytics answer]()
+![Analytics answer](https://github.com/krishchobe/real-estate-lead-management-automation/blob/2bb840d6831afe04ad9cf51e3f57723152f0fa25/screenshots/Version-3-RAG/v3-chat-analytics-answer.png.png)
  
  
-**File:** [`Version 3 Workflow`](workflows/Lead-Version-3-RAG-Agent.json)
+**File:** [`Version 3 Workflow`]()
  
 ---
  
