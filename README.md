@@ -213,7 +213,7 @@ The system generates personalised customer emails, sends internal notifications 
  
 ## 🟢 Version 3: RAG Lead Assistant (Chat With Your Leads)
  
-![V3 RAG Agent Workflow](screenshots/Version-3/v3-rag-agent-workflow.png)
+![V3 RAG Agent Workflow](https://github.com/krishchobe/real-estate-lead-management-automation/blob/94c2eb3c251d8a934fd27e4e29a8ab708fe07146/screenshots/Version-3-RAG/lead-rag.png)
  
 ### Why this version was built
  
@@ -293,21 +293,10 @@ The assistant can update a lead's **Status**, **Category**, **Assigned Rep** or 
  
 **Retrieval and answers**
  
-![Capacity and priority leads answer](screenshots/Version-3/v3-chat-rep-capacity-and-priority-leads.png)
+![Capacity and priority leads answer]()
  
-![Analytics answer](screenshots/Version-3/v3-chat-analytics-answer.png)
+![Analytics answer]()
  
-**Confirmed change through chat**
- 
-![Chat change approval](screenshots/Version-3/v3-chat-change-approval.png)
- 
-![Google Sheet updated](screenshots/Version-3/v3-google-sheet-status-updated.png)
- 
-**Under the hood**
- 
-![RAG agent system prompt](screenshots/Version-3/v3-rag-agent-system-prompt.png)
- 
-**Best for:** Sales managers and representatives who want instant answers about leads, follow-ups, workloads and performance without searching through spreadsheets.
  
 **File:** [`Version 3 Workflow`](workflows/Lead-Version-3-RAG-Agent.json)
  
